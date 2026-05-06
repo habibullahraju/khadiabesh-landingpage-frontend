@@ -5,7 +5,6 @@ import {
   Phone,
   Shield,
   ShoppingCart,
-  Star,
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -117,6 +116,18 @@ export default function StorePage() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
+  // =====================
+  // Slider State
+  // =====================
+  const [sliderIndex, setSliderIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setSliderIndex((prev) => (prev + 1) % PRODUCTS.length);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   // Init Pixel + ViewContent on mount
   useEffect(() => {
     initPixel();
@@ -157,7 +168,6 @@ export default function StorePage() {
         delete next[productId];
       } else {
         next[productId] = 1;
-        // Fire AddToCart pixel when product added
         const p = PRODUCTS.find((p) => p.id === productId);
         fbq("track", "AddToCart", {
           content_ids: [productId],
@@ -172,7 +182,7 @@ export default function StorePage() {
   };
 
   const updateQty = (e, productId, delta) => {
-    e.stopPropagation(); // card click এ propagate হবে না
+    e.stopPropagation();
     setSelectedProducts((prev) => {
       const current = prev[productId] || 0;
       const next = Math.max(1, current + delta);
@@ -185,7 +195,6 @@ export default function StorePage() {
   // =====================
   const scrollToOrder = () => {
     orderRef.current?.scrollIntoView({ behavior: "smooth" });
-    // InitiateCheckout pixel
     fbq("track", "InitiateCheckout", {
       content_ids: Object.keys(selectedProducts).map(Number),
       num_items: Object.keys(selectedProducts).length,
@@ -218,7 +227,6 @@ export default function StorePage() {
     if (!validate()) return;
     setSubmitting(true);
 
-    // AddPaymentInfo pixel
     fbq("track", "AddPaymentInfo", {
       content_ids: Object.keys(selectedProducts).map(Number),
       currency: "BDT",
@@ -243,7 +251,6 @@ export default function StorePage() {
         shippingZone,
       });
 
-      // Purchase pixel — order success
       fbq("track", "Purchase", {
         content_ids: Object.keys(selectedProducts).map(Number),
         content_type: "product",
@@ -284,10 +291,12 @@ export default function StorePage() {
         </div>
       </header>
 
-      <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {/* Hero */}
+      <div className="max-w-lg mx-auto px-4 py-2 space-y-6">
+        {/* ===================== */}
+        {/* Hero with Image Slider */}
+        {/* ===================== */}
         <div className="card overflow-hidden animate-fade-up">
-          <div className="bg-gradient-to-br from-orange-500 to-amber-600 p-6 text-white">
+          <div className="bg-gradient-to-br from-orange-500 to-amber-600 p-2 px-6 text-white">
             <div className="inline-block bg-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full mb-3">
               ✨ গরমের সেরা পছন্দ
             </div>
@@ -296,16 +305,53 @@ export default function StorePage() {
               <br />
               প্রিমিয়াম সুতি পাঞ্জাবি
             </h2>
-            <p className="text-orange-100 text-sm mb-4">100% Cotton Panjabi</p>
-            <div className="flex items-center gap-2">
+            {/* <p className="text-orange-100 text-sm mb-4">100% Cotton Panjabi</p> */}
+            {/* <div className="flex items-center gap-2">
               {[...Array(5)].map((_, i) => (
                 <Star key={i} size={14} fill="white" />
               ))}
               <span className="text-sm text-orange-100">
                 ৫০০+ অর্ডার সম্পন্ন
               </span>
+            </div> */}
+          </div>
+
+          {/* Slider */}
+          <div className="relative overflow-hidden" style={{ height: "280px" }}>
+            {PRODUCTS.map((product, index) => (
+              <div
+                key={product.id}
+                className="absolute inset-0 transition-opacity duration-700"
+                style={{ opacity: sliderIndex === index ? 1 : 0 }}
+              >
+                <img
+                  src={product.image}
+                  alt={product.name}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
+                  <p className="text-white text-sm font-semibold">
+                    {product.name}
+                  </p>
+                  <p className="text-orange-300 font-bold">৳ {product.price}</p>
+                </div>
+              </div>
+            ))}
+
+            {/* Dot Indicators */}
+            <div className="absolute bottom-3 right-3 flex gap-1.5 z-10">
+              {PRODUCTS.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setSliderIndex(i)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    sliderIndex === i ? "bg-white w-4" : "bg-white/50 w-2"
+                  }`}
+                />
+              ))}
             </div>
           </div>
+
           <div className="p-4 flex items-center justify-between">
             <div>
               <p className="text-gray-400 text-sm line-through">
@@ -326,7 +372,9 @@ export default function StorePage() {
           </div>
         </div>
 
-        {/* Product Images */}
+        {/* ===================== */}
+        {/* Product Images — Clickable */}
+        {/* ===================== */}
         <div
           className="card p-4 animate-fade-up"
           style={{ animationDelay: "0.1s" }}
@@ -338,13 +386,24 @@ export default function StorePage() {
             {PRODUCTS.map((product) => (
               <div
                 key={product.id}
-                className="rounded-xl overflow-hidden border-2 border-gray-100"
+                onClick={scrollToOrder}
+                className="rounded-xl overflow-hidden border-2 border-gray-100
+                           cursor-pointer hover:border-orange-300 hover:shadow-md
+                           hover:shadow-orange-100 active:scale-95 transition-all duration-200"
               >
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full aspect-[3/4] object-cover"
-                />
+                <div className="relative">
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="w-full aspect-[3/4] object-cover"
+                  />
+                  {/* Tap to order overlay hint */}
+                  <div className="absolute inset-0 bg-orange-500/0 hover:bg-orange-500/10 transition-colors duration-200 flex items-center justify-center">
+                    <div className="opacity-0 hover:opacity-100 transition-opacity duration-200 bg-orange-500 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-lg">
+                      অর্ডার করুন
+                    </div>
+                  </div>
+                </div>
                 <div className="p-2 text-center">
                   <p className="text-xs font-semibold text-gray-700">
                     {product.color} পাঞ্জাবি
@@ -414,7 +473,7 @@ export default function StorePage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Product Selection — Full Card Clickable */}
+            {/* Product Selection */}
             <div>
               <label className="block font-semibold text-gray-700 mb-2">
                 পছন্দের পাঞ্জাবি সিলেক্ট করুন{" "}
@@ -481,7 +540,7 @@ export default function StorePage() {
                           </p>
                         </div>
 
-                        {/* Quantity — stop propagation so card doesn't toggle */}
+                        {/* Quantity */}
                         {isSelected && (
                           <div
                             className="flex items-center gap-1 border-2 border-orange-200 rounded-lg overflow-hidden bg-white"
